@@ -40,6 +40,10 @@ class Effect(ABC):
     def reset(self) -> None:
         """Forget all history so the effect can be reused on another video."""
 
+    def describe(self) -> str:
+        """One-line summary of the resolved settings, shown before processing."""
+        return self.name
+
     def memory_bytes(self, info: VideoInfo) -> int:
         """Estimated size of the internal buffers for this video, in bytes."""
         return 0

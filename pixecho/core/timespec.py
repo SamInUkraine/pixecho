@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from numbers import Integral
 
 from pixecho.core.errors import PixechoError
 
@@ -51,3 +52,16 @@ def parse_delay(text: str) -> Delay:
     elif value <= 0:
         raise PixechoError(f"Invalid delay {text!r}: must be greater than zero.")
     return Delay(value, unit)
+
+
+def as_delay(value: "int | str | Delay") -> Delay:
+    """Accept a frame count, a string such as "0.5s" / "12f", or a Delay."""
+    if isinstance(value, Delay):
+        return value
+    if isinstance(value, str):
+        return parse_delay(value)
+    if isinstance(value, Integral) and not isinstance(value, bool):
+        if value < 1:
+            raise PixechoError(f"A delay must be at least 1 frame, got {value}.")
+        return Delay(float(value), "f")
+    raise PixechoError(f"Unsupported delay value: {value!r}")

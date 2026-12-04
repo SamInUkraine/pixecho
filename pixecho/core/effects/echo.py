@@ -21,7 +21,7 @@ import numpy as np
 
 from pixecho.core.effects.base import Effect
 from pixecho.core.errors import PixechoError
-from pixecho.core.timespec import Delay, parse_delay
+from pixecho.core.timespec import Delay, as_delay as _as_delay
 from pixecho.core.video_io import VideoInfo
 
 MODES = ("feedforward", "feedback")
@@ -29,18 +29,6 @@ RANGE_MODES = ("scale", "clip")
 PREFILL_MODES = ("first", "zero")
 
 DelayLike = int | str | Delay
-
-
-def _as_delay(value: DelayLike) -> Delay:
-    if isinstance(value, Delay):
-        return value
-    if isinstance(value, str):
-        return parse_delay(value)
-    if isinstance(value, (int, np.integer)) and not isinstance(value, bool):
-        if value < 1:
-            raise PixechoError(f"Delay must be at least 1 frame, got {value}.")
-        return Delay(float(value), "f")
-    raise PixechoError(f"Unsupported delay value: {value!r}")
 
 
 def echo_gain(mode: str, decay: float, repeats: int) -> float:
@@ -160,6 +148,10 @@ class EchoEffect(Effect):
                 "Delays given in seconds need the frame rate: call setup(info) first."
             )
         return self._frame_delays
+
+    def describe(self) -> str:
+        delays = "/".join(f"{d}f" for d in self.frame_delays)
+        return f"{self.mode} echo, delay R/G/B = {delays}"
 
     def _buffer_lengths(self) -> tuple[int, ...]:
         if self.mode == "feedback":
