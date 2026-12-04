@@ -129,3 +129,33 @@ def test_cli_rejects_bad_delay(capsys):
     with pytest.raises(SystemExit):
         cli.main(["in.mp4", "out.mp4", "--delay", "12"])
     assert "0.5s" in capsys.readouterr().err
+
+
+@needs_ffmpeg
+def test_cli_reverb_end_to_end(clip, tmp_path):
+    output = tmp_path / "reverb.mp4"
+    code = cli.main([
+        "reverb", str(clip), str(output), "--decay-time", "0.5s", "--size", "5f",
+        "--spread", "1", "--range", "clip", "--crf", "30", "--quiet",
+    ])
+    assert code == 0
+    info = probe(output)
+    assert (info.frame_count, info.has_audio) == (30, True)
+    assert audio_packets(output) == audio_packets(clip)
+    # The tail lights up pixels the square has already left.
+    before, after = read_frames(clip), read_frames(output)
+    assert (after[-1] > 20).mean() > 1.5 * (before[-1] > 20).mean()
+
+
+@needs_ffmpeg
+def test_cli_effect_name_is_optional_for_echo(clip, tmp_path):
+    assert cli.main(["echo", str(clip), str(tmp_path / "a.mp4"), "--delay", "3f", "-q"]) == 0
+    assert cli.main([str(clip), str(tmp_path / "b.mp4"), "--delay", "3f", "-q"]) == 0
+    assert (tmp_path / "a.mp4").read_bytes() == (tmp_path / "b.mp4").read_bytes()
+
+
+def test_cli_rejects_options_of_another_effect(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["reverb", "in.mp4", "out.mp4", "--repeats", "3"])
+    with pytest.raises(SystemExit):
+        cli.main(["in.mp4", "out.mp4", "--decay-time", "2s"])
